@@ -1,0 +1,9 @@
+*.aux
+*.bcf
+*.blg
+*.bbl
+*.log
+*.out
+*.rubbercache
+*.run.xml
+*.toc
