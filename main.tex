@@ -1,4 +1,4 @@
-\documentclass[nocoverpage]{masterthesis}% masterthesis for Computer Science
+\documentclass{masterthesis}% masterthesis for Computer Science
 % masterthesis_ceng for Computer Engineering
 % use the [nocoverpage] option to speed up compilation by skipping the cover page
 
@@ -27,9 +27,11 @@
 \maketitle
 
 \begin{abstract}
-This is a template for the Master's thesis in Computer Science at the University of Genoa.
+Mission-critical distributed systems are characterized by increasing architectural complexity, large-scale cloud deployments, and stringent availability requirements---particularly outside normal working hours. Traditional disaster recovery strategies rely heavily on static runbooks and manual human intervention, leading to delayed response times, elevated Mean Time to Recovery (MTTR), and heightened operational risk during incidents.
 
-This document doubles as a guide for how to structure and write it. Please keep a copy of this advice and read it carefully while you write your thesis by replacing it with your material.
+This thesis investigates the design and implementation of \textbf{MAORF} (\textit{Modular Agentic Operational Resilience Framework}), an Agentic Artificial Intelligence framework for disaster recovery and operational resilience in highly distributed critical systems. Inspired by the modular design of Infrastructure-as-Code (IaC) platforms such as Terraform, MAORF combines a unified agent execution harness (\texttt{deepagents} backed by Azure OpenAI) with declarative, domain-specialized skill modules (\texttt{SKILL.md}) covering Redis, Kubernetes (AKS), PostgreSQL, Key Vault, and general infrastructure. Alerts emitted by a multi-domain monitoring pipeline (Splunk Cloud) trigger autonomous reasoning over heterogeneous telemetry across application, cache, database, network, and cloud control-plane layers.
+
+To ensure operational safety and governance, all diagnostic and corrective workflows operate within strict authorization boundaries: read-only diagnostic isolation, evidence-grounded structured findings, tamper-evident SHA-256 report identifiers, mandatory Human-in-the-Loop (HITL) approval gates with a 5-minute execution timeout guard, and post-remediation telemetry verification. Evaluated across simulated Redis failure scenarios---client network isolation, cluster quorum loss, and incomplete telemetry---MAORF demonstrates selective diagnostic tool reasoning over distractor tools, safe abstention under uncertainty, and reliable post-recovery assessment, highlighting the potential of agentic AIOps to reduce MTTD, MTTR, and operator workload.
 \end{abstract}
 
 \tableofcontents
@@ -52,4 +54,3 @@ This document doubles as a guide for how to structure and write it. Please keep 
 % \bibliography{bib}
 
 \end{document}
-
