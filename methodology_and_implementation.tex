@@ -1,12 +1,17 @@
 \chapter{Methodology and Implementation}
 \label{ch:methodology}
 
-\section{Splunk Webhook Payload Schema and Fixture Parity}
+\section{Alert Configuration and Webhook Payload Parity}
+\subsection{Splunk Alert Rules and Normalized Incident Schema}
+\subsection{Fixture-Backed Telemetry Simulation (\texttt{SimulatedTelemetryProvider})}
 
-\section{IaC-Inspired Declarative Skill Modules (\texttt{skills/})}
+\section{Declarative Modular Skill Architecture (\texttt{SKILL.md})}
+\subsection{Infrastructure-as-Code Design Pattern and Autonomous Skill Routing}
+\subsection{Deep Dive: The \texttt{redis-investigation} Skill Module}
+\subsection{Extensibility Across Infrastructure Domains (AKS, PostgreSQL, Key Vault, General)}
 
-\section{Single-Agent Execution Harness and Diagnostic Tooling}
-
-\section{Structured Evidence Reporting and Operational Safety Guardrails}
-
-\section{Operator Interfaces: CLI (\texttt{agent}) and Web Workbench (\texttt{maorf-web})}
+\section{Diagnostic Tooling, Structured Findings, and Safety Guardrails}
+\subsection{Read-Only Diagnostic Tools vs. Distractor (Decoy) Tools}
+\subsection{Context Summarization and Tamper-Evident Reports (\texttt{AgentFindings} \& SHA-256)}
+\subsection{Mandatory Human-in-the-Loop Approval (\texttt{interrupt\_on}) and 5-Minute Timeout Guard}
+\subsection{Post-Remediation Telemetry Verification Loop}
