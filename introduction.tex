@@ -3,56 +3,174 @@
 
 \section{Context and Motivation: Cloud Availability Outside Working Hours}
 
-Modern enterprise software rarely runs on isolated, single-machine deployments. Instead, organizations deliver mission-critical applications over distributed cloud infrastructures that combine managed Kubernetes clusters, stateless microservices, distributed caches, relational databases, and automated identity and networking layers. Because customers, internal teams, and automated downstream services interact with these platforms continuously across global time zones, users expect uninterrupted availability around the clock rather than only during local business hours.
+Modern enterprise software rarely runs on isolated, single-machine deployments. Instead,
+organizations deliver mission-critical applications over distributed cloud infrastructures that
+combine managed Kubernetes clusters, stateless microservices, distributed caches, relational
+databases, and automated identity and networking layers. Because customers, internal teams, and
+automated downstream services interact with these platforms continuously across global time zones,
+users expect uninterrupted availability around the clock rather than only during local business
+hours.
 
-In cloud engineering, this expectation is formalized through High Availability (HA) architectures and Service Level Agreements (SLAs). High availability refers to a system's ability to remain operational and accessible with minimal downtime over a given period, typically expressed as availability percentages such as $99.9\%$ (``three nines,'' allowing roughly $8.76$ hours of downtime per year) or $99.95\%$ (``three and a half nines,'' allowing roughly $4.38$ hours per year). Achieving these targets requires eliminating single points of failure through redundancy, automated health checks, and rapid failover across compute nodes and data stores.
+In cloud engineering, this expectation is formalized through High Availability (HA) architectures
+and Service Level Agreements (SLAs). High availability refers to a system's ability to remain
+operational and accessible with minimal downtime over a given period, typically expressed as
+availability percentages such as $99.9\%$ (``three nines,'' allowing roughly $8.76$ hours of
+downtime per year) or $99.95\%$ (``three and a half nines,'' allowing roughly $4.38$ hours per
+year). Achieving these targets requires eliminating single points of failure through redundancy,
+automated health checks, and rapid failover across compute nodes and data stores.
 
-However, architectural redundancy alone does not guarantee operational resilience. Even well-provisioned cloud systems experience transient disruptions, configuration drift, network rule conflicts, certificate expirations, or stateful service degradations. When such incidents occur, two operational metrics determine whether an outage remains a brief blip or escalates into an SLA breach: Mean Time to Detection ($\text{MTTD}$), the average time elapsed between the onset of a failure and its recognition by monitoring tools or operators, and Mean Time to Recovery ($\text{MTTR}$), the average time required to diagnose the root cause, execute a corrective action, and restore normal service.
+However, architectural redundancy alone does not guarantee operational resilience. Even
+well-provisioned cloud systems experience transient disruptions, configuration drift, network rule
+conflicts, certificate expirations, or stateful service degradations. When such incidents occur, two
+operational metrics determine whether an outage remains a brief blip or escalates into an SLA
+breach: Mean Time to Detection ($\text{MTTD}$), the average time elapsed between the onset of a
+failure and its recognition by monitoring tools or operators, and Mean Time to Recovery
+($\text{MTTR}$), the average time required to diagnose the root cause, execute a corrective action,
+and restore normal service.
 
-Modern observability platforms---such as Splunk, Prometheus, and cloud-native monitoring suites---have substantially reduced $\text{MTTD}$ by ingesting logs, metrics, and traces in near real time and firing automated alerts within seconds of an anomaly. Yet $\text{MTTR}$ remains heavily bottlenecked by human intervention, especially outside standard working hours. When an alert triggers at night, over a weekend, or during a public holiday, an on-call engineer must acknowledge the notification, authenticate into multiple consoles, correlate telemetry across separate infrastructure layers, consult runbooks, and manually apply a fix under time pressure. During these off-hours windows, context switching, fatigue, and fragmented tooling routinely stretch a two-minute technical recovery into an hour-long outage.
+Modern observability platforms---such as Splunk, Prometheus, and cloud-native monitoring
+suites---have substantially reduced $\text{MTTD}$ by ingesting logs, metrics, and traces in near
+real time and firing automated alerts within seconds of an anomaly. Yet $\text{MTTR}$ remains
+heavily bottlenecked by human intervention, especially outside standard working hours. When an alert
+triggers at night, over a weekend, or during a public holiday, an on-call engineer must acknowledge
+the notification, authenticate into multiple consoles, correlate telemetry across separate
+infrastructure layers, consult runbooks, and manually apply a fix under time pressure. During these
+off-hours windows, context switching, fatigue, and fragmented tooling routinely stretch a two-minute
+technical recovery into an hour-long outage.
 
-This operational reality creates a clear need for automated incident response mechanisms capable of triaging alerts, gathering diagnostic evidence, and preparing safe recovery steps immediately upon alert arrival---bridging the gap between instant machine detection and delayed human remediation.
+This operational reality creates a clear need for automated incident response mechanisms capable of
+triaging alerts, gathering diagnostic evidence, and preparing safe recovery steps immediately upon
+alert arrival---bridging the gap between instant machine detection and delayed human remediation.
 
 \section{Problem Statement and Limitations of Current Operations}
 
-Despite widespread adoption of cloud automation and Infrastructure-as-Code (IaC) provisioning, day-two incident operations in many distributed environments still rely on a combination of static runbooks and manual investigation. When a high-severity alert fires, existing operational workflows exhibit four recurring limitations:
+Despite widespread adoption of cloud automation and Infrastructure-as-Code (IaC) provisioning,
+day-two incident operations in many distributed environments still rely on a combination of static
+runbooks and manual investigation. When a high-severity alert fires, existing operational workflows
+exhibit four recurring limitations:
 
 \begin{enumerate}
-    \item \textbf{Fragmented Cross-Layer Diagnostics:} In a typical cloud-native deployment, a single user-facing symptom---such as failed client logins or elevated API latency---can originate in several distinct layers. A disruption might stem from a misconfigured network security rule blocking traffic, an exhausted connection pool, a degraded cache node, or an expired secret. Diagnosing the true root cause requires querying separate telemetry sources and correlating timestamps, error codes, and resource states across multiple subsystems before taking action.
-    \item \textbf{Rigidity of Rule-Based Automation:} Traditional auto-remediation scripts and deterministic playbooks work well for simple, predictable failure modes, such as restarting a crashed container when a liveness probe fails. However, they struggle with ambiguous or multi-factor incidents. If a script triggers a blind restart when the underlying issue is an external firewall rule or a split-brain quorum loss, it not only fails to restore service but can also destroy volatile diagnostic state or worsen instability.
-    \item \textbf{Lack of Safe Abstention Under Uncertainty:} Automated remediation pipelines often force a binary choice between doing nothing and executing a pre-programmed action. In real production incidents, telemetry can be delayed, incomplete, or contradictory. Executing a corrective command without sufficient corroborating evidence introduces severe operational risk, yet conventional automation lacks the reasoning capability to recognize evidence gaps, weigh competing hypotheses, and abstain when data is inconclusive.
-    \item \textbf{Over-Privileged Monolithic Agents:} Recent advances in Large Language Models (LLMs) have inspired early AI-driven incident response tools that connect an agent directly to cloud APIs or cluster control planes. While flexible, monolithic agent designs often grant broad, cluster-wide permissions and rely on generic system prompts rather than domain-specific operational procedures. Without strict modular boundaries, separation between read-only diagnostics and state-mutating actions, and mandatory human approval gates, autonomous agents risk executing unauthorized or destructive operations.
+    \item \textbf{Fragmented Cross-Layer Diagnostics:} In a typical cloud-native deployment, a
+        single user-facing symptom---such as failed client logins or elevated API latency---can
+        originate in several distinct layers. A disruption might stem from a misconfigured network
+        security rule blocking traffic, an exhausted connection pool, a degraded cache node, or an
+        expired secret. Diagnosing the true root cause requires querying separate telemetry sources
+        and correlating timestamps, error codes, and resource states across multiple subsystems
+        before taking action.
+    \item \textbf{Rigidity of Rule-Based Automation:} Traditional auto-remediation scripts and
+        deterministic playbooks work well for simple, predictable failure modes, such as restarting
+        a crashed container when a liveness probe fails. However, they struggle with ambiguous or
+        multi-factor incidents. If a script triggers a blind restart when the underlying issue is an
+        external firewall rule or a split-brain quorum loss, it not only fails to restore service
+        but can also destroy volatile diagnostic state or worsen instability.
+    \item \textbf{Lack of Safe Abstention Under Uncertainty:} Automated remediation pipelines often
+        force a binary choice between doing nothing and executing a pre-programmed action. In real
+        production incidents, telemetry can be delayed, incomplete, or contradictory. Executing a
+        corrective command without sufficient corroborating evidence introduces severe operational
+        risk, yet conventional automation lacks the reasoning capability to recognize evidence gaps,
+        weigh competing hypotheses, and abstain when data is inconclusive.
+    \item \textbf{Over-Privileged Monolithic Agents:} Recent advances in Large Language Models
+        (LLMs) have inspired early AI-driven incident response tools that connect an agent directly
+        to cloud APIs or cluster control planes. While flexible, monolithic agent designs often
+        grant broad, cluster-wide permissions and rely on generic system prompts rather than
+        domain-specific operational procedures. Without strict modular boundaries, separation
+        between read-only diagnostics and state-mutating actions, and mandatory human approval
+        gates, autonomous agents risk executing unauthorized or destructive operations.
 \end{enumerate}
 
-The core problem addressed by this thesis is therefore how to design an agentic incident response framework that combines contextual LLM reasoning with structured, resource-specific operational knowledge---while enforcing strict safety boundaries so that diagnosis is fast and autonomous, evidence gaps lead to safe abstention, and any state-changing remediation remains under explicit human control.
+The core problem addressed by this thesis is therefore how to design an agentic incident response
+framework that combines contextual LLM reasoning with structured, resource-specific operational
+knowledge---while enforcing strict safety boundaries so that diagnosis is fast and autonomous,
+evidence gaps lead to safe abstention, and any state-changing remediation remains under explicit
+human control.
 
 \section{Proposed Approach: Modular Agentic Incident Response}
 
-To address these limitations, this thesis investigates the design, implementation, and experimental evaluation of MAORF (Modular Agentic Operational Resilience Framework), an agentic AI framework for automated incident investigation and human-supervised recovery in distributed cloud environments. Rather than treating autonomous remediation as a single monolithic assistant with unrestricted access to cloud infrastructure, MAORF applies a modular design philosophy inspired by Infrastructure-as-Code (IaC) tools such as Terraform.
+To address these limitations, this thesis investigates the design, implementation, and experimental
+evaluation of MAORF (Modular Agentic Operational Resilience Framework), an agentic AI framework for
+automated incident investigation and human-supervised recovery in distributed cloud environments.
+Rather than treating autonomous remediation as a single monolithic assistant with unrestricted
+access to cloud infrastructure, MAORF applies a modular design philosophy inspired by
+Infrastructure-as-Code (IaC) tools such as Terraform.
 
-In Terraform, a single declarative execution engine manages infrastructure lifecycle operations uniformly while delegating resource-specific logic to self-contained, pluggable modules. MAORF transfers this pattern to incident response. A unified Python agent orchestration core handles alert ingestion, reasoning loops, context summarization, structured reporting, and human-in-the-loop safety gates, while resource-specific troubleshooting procedures are encapsulated inside independent, declarative skill modules (\texttt{SKILL.md}). Each skill defines the diagnostic workflow, relevant telemetry tools, verification criteria, and safe recovery boundaries for a specific infrastructure component---allowing new domains to be added without rewriting the core orchestration engine.
+In Terraform, a single declarative execution engine manages infrastructure lifecycle operations
+uniformly while delegating resource-specific logic to self-contained, pluggable modules. MAORF
+transfers this pattern to incident response. A unified Python agent orchestration core handles alert
+ingestion, reasoning loops, context summarization, structured reporting, and human-in-the-loop
+safety gates, while resource-specific troubleshooting procedures are encapsulated inside
+independent, declarative skill modules (\texttt{SKILL.md}). Each skill defines the diagnostic
+workflow, relevant telemetry tools, verification criteria, and safe recovery boundaries for a
+specific infrastructure component---allowing new domains to be added without rewriting the core
+orchestration engine.
 
 Within this architecture, incident handling follows a controlled, four-stage lifecycle:
 
 \begin{enumerate}
-    \item \textbf{Splunk-Compatible Alert Ingestion:} Scheduled alerts enter the framework in the exact JSON webhook format that Splunk Cloud sends, so local fault fixtures match the structure and field names of live webhook payloads.
-    \item \textbf{Autonomous Skill Routing and Read-Only Diagnosis:} Upon receiving an incident, the agent inspects the alert metadata, dynamically loads the matching domain skill module, and executes strictly read-only diagnostic tools to gather corroborating facts across metrics, logs, configuration states, and network rules---ignoring irrelevant distractor tools.
-    \item \textbf{Evidence-Grounded Structured Synthesis:} Instead of producing free-form chat text, the agent synthesizes its findings into a schema-validated report (\texttt{AgentFindings}) backed by a tamper-evident SHA-256 report identifier. Every observation is linked to its underlying source, competing hypotheses are explicitly weighed, and the agent chooses among three formal decisions: recommending a specific recovery action (\texttt{recommend\_action}), requesting targeted follow-up checks (\texttt{request\_further\_investigation}), or abstaining safely when evidence is insufficient (\texttt{no\_action}).
-    \item \textbf{Human-in-the-Loop Remediation and Verification:} Whenever a recovery action is recommended, execution is halted by a mandatory programmatic approval gate (\texttt{interrupt\_on}) guarded by a strict timeout window. Only after an operator explicitly approves the action via the web interface or command-line console does the framework execute the remediation in the isolated test environment and run a post-remediation verification loop to confirm whether service health actually recovered.
+    \item \textbf{Splunk-Compatible Alert Ingestion:} Scheduled alerts enter the framework in the
+        exact JSON webhook format that Splunk Cloud sends, so local fault fixtures match the
+        structure and field names of live webhook payloads.
+    \item \textbf{Autonomous Skill Routing and Read-Only Diagnosis:} Upon receiving an incident,
+        the agent inspects the alert metadata, dynamically loads the matching domain skill module,
+        and executes strictly read-only diagnostic tools to gather corroborating facts across
+        metrics, logs, configuration states, and network rules---ignoring irrelevant distractor
+        tools.
+    \item {\raggedright \textbf{Evidence-Grounded Structured Synthesis:} Instead of producing free-form chat
+        text, the agent synthesizes its findings into a schema-validated report
+        (\texttt{AgentFindings}) backed by a tamper-evident SHA-256 report identifier. Every
+        observation is linked to its underlying source, competing hypotheses are explicitly weighed,
+        and the agent chooses among three formal decisions: recommending a specific recovery action
+        (\texttt{recommend\_action}), requesting targeted follow-up checks (\texttt{request\_further\_investigation}), or abstaining safely when evidence is
+        insufficient (\texttt{no\_action}).\par}
+    \item \textbf{Human-in-the-Loop Remediation and Verification:} Whenever a recovery action is
+        recommended, execution is halted by a mandatory programmatic approval gate
+        (\texttt{interrupt\_on}) guarded by a strict timeout window. Only after an operator
+        explicitly approves the action via the web interface or command-line console does the
+        framework execute the remediation in the isolated test environment and run a
+        post-remediation verification loop to confirm whether service health actually recovered.
 \end{enumerate}
 
-To ground the framework in a realistic enterprise setting, MAORF is designed around the cloud architecture of Rulex License Manager, a mission-critical microservices platform deployed on Azure Kubernetes Service (AKS) that relies on Azure Managed Redis, PostgreSQL, Azure Key Vault, and Splunk observability. Within this thesis, the full end-to-end modular pipeline is implemented and validated through a complete \texttt{redis-investigation} skill module alongside extensible architectural skeletons for AKS, PostgreSQL, Key Vault, and general infrastructure.
+To ground the framework in a realistic enterprise setting, MAORF is designed around the cloud
+architecture of Rulex License Manager, a mission-critical microservices platform deployed on Azure
+Kubernetes Service (AKS) that relies on Azure Managed Redis, PostgreSQL, Azure Key Vault, and Splunk
+observability. Within this thesis, the full end-to-end modular pipeline is implemented and validated
+through a complete \texttt{redis-investigation} skill module alongside extensible architectural
+skeletons for AKS, PostgreSQL, Key Vault, and general infrastructure.
 
 \section{Positioning Against Existing Tools and Thesis Roadmap}
 
-Several commercial and open-source tools have recently emerged to bring AI assistance into cloud troubleshooting and site reliability engineering. Open-source projects such as HolmesGPT [1] connect LLMs to observability backends and Kubernetes clusters to answer diagnostic queries and correlate alerts, while cloud-native offerings like Azure SRE Agent [2] and incident-management assistants such as PagerDuty SRE Agent [3] automate root-cause summaries across managed cloud resources. While these systems demonstrate the value of LLM-driven alert triage, they typically operate as broad, general-purpose assistants tied to wide infrastructure permissions or vendor-specific consoles, rather than encapsulating troubleshooting procedures as portable, resource-scoped modules with formal evidence-abstention rules and programmatic human-approval interrupts. MAORF complements this landscape by showing how an IaC-inspired skill architecture can isolate domain logic, separate read-only investigation from gated remediation, and enforce verifiable reporting across heterogeneous cloud components.
+Several commercial and open-source tools have recently emerged to bring AI assistance into cloud
+troubleshooting and site reliability engineering. Open-source projects such as HolmesGPT~\cite{holmesgpt} connect
+LLMs to observability backends and Kubernetes clusters to answer diagnostic queries and correlate
+alerts, while cloud-native offerings like Azure SRE Agent~\cite{azure_sre_agent} and incident-management assistants
+such as PagerDuty SRE Agent~\cite{pagerduty_sre_agent} automate root-cause summaries across managed cloud resources. While
+these systems demonstrate the value of LLM-driven alert triage, they typically operate as broad,
+general-purpose assistants tied to wide infrastructure permissions or vendor-specific consoles,
+rather than encapsulating troubleshooting procedures as portable, resource-scoped modules with
+formal evidence-abstention rules and programmatic human-approval interrupts. MAORF complements this
+landscape by showing how an IaC-inspired skill architecture can isolate domain logic, separate
+read-only investigation from gated remediation, and enforce verifiable reporting across
+heterogeneous cloud components.
 
 The remainder of this thesis is organized into five chapters:
 
 \begin{itemize}
-    \item \textbf{Chapter 2: State of the Art} establishes the foundational concepts behind distributed cloud architectures, Kubernetes orchestration, High Availability metrics, and agentic LLM systems, followed by a structured review of existing commercial tools and academic root-cause analysis benchmarks.
-    \item \textbf{Chapter 3: System Architecture and Technologies} presents the target production infrastructure of Rulex License Manager on Microsoft Azure and details the software stack, orchestration components, and operator interfaces that make up MAORF.
-    \item \textbf{Chapter 4: Methodology and Implementation} describes the implementation of the normalized alert pipeline, fixture-backed telemetry simulation, declarative \texttt{SKILL.md} routing, read-only versus decoy diagnostic tools, structured SHA-256 reporting, and human-in-the-loop safety guardrails.
-    \item \textbf{Chapter 5: Experimental Results} evaluates MAORF across three representative incident scenarios---client connectivity disruption, Redis service interruption with quorum loss, and incomplete telemetry---analyzing tool-selection accuracy, diagnostic precision, recovery verification, and interactive operator workflows.
-    \item \textbf{Chapter 6: Conclusion} summarizes the main findings and architectural contributions of the thesis, discusses current prototype limitations, and outlines concrete directions for future development, including multi-domain skill expansion and live production telemetry integration.
+    \item \textbf{Chapter 2: State of the Art} establishes the foundational concepts behind
+        distributed cloud architectures, Kubernetes orchestration, High Availability metrics, and
+        agentic LLM systems, followed by a structured review of existing commercial tools and
+        academic root-cause analysis benchmarks.
+    \item \textbf{Chapter 3: System Architecture and Technologies} presents the target production
+        infrastructure of Rulex License Manager on Microsoft Azure and details the software stack,
+        orchestration components, and operator interfaces that make up MAORF.
+    \item \textbf{Chapter 4: Methodology and Implementation} describes the implementation of the
+        normalized alert pipeline, fixture-backed telemetry simulation, declarative
+        \texttt{SKILL.md} routing, read-only versus decoy diagnostic tools, structured SHA-256
+        reporting, and human-in-the-loop safety guardrails.
+    \item \textbf{Chapter 5: Experimental Results} evaluates MAORF across three representative
+        incident scenarios---client connectivity disruption, Redis service interruption with quorum
+        loss, and incomplete telemetry---analyzing tool-selection accuracy, diagnostic precision,
+        recovery verification, and interactive operator workflows.
+    \item \textbf{Chapter 6: Conclusion} summarizes the main findings and architectural
+        contributions of the thesis, discusses current prototype limitations, and outlines concrete
+        directions for future development, including multi-domain skill expansion and live
+        production telemetry integration.
 \end{itemize}

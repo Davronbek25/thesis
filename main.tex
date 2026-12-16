@@ -27,13 +27,35 @@
 \maketitle
 
 \begin{abstract}
-Modern mission-critical distributed systems run across large-scale cloud deployments with strict availability targets. Traditional disaster recovery still depends on static runbooks and manual intervention, which slows down incident response, increases Mean Time to Detection (MTTD) and Mean Time to Recovery (MTTR), and raises operational risk outside normal working hours.
+Modern mission-critical distributed systems run across large-scale cloud deployments with strict
+availability targets. Traditional disaster recovery still depends on static runbooks and manual
+intervention, which slows down incident response, increases Mean Time to Detection (MTTD) and Mean
+Time to Recovery (MTTR), and raises operational risk outside normal working hours.
 
-This thesis investigates the design and implementation of the Modular Agentic Operational Resilience Framework (MAORF), an Agentic AI architecture for disaster recovery and operational resilience in distributed systems. Inspired by the modular structure of Infrastructure-as-Code tools such as Terraform, MAORF pairs a single execution harness (built on DeepAgents and Azure OpenAI) with declarative, resource-specific skill modules (\texttt{SKILL.md}). When monitoring pipelines forward Splunk-compatible alert webhooks carrying telemetry from application, database, network, cloud, and security layers, the agent correlates signals across domains, assesses incident severity, identifies probable root causes from collected evidence, and selects recovery strategies within defined authorization boundaries.
+This thesis investigates the design and implementation of the Modular Agentic Operational Resilience
+Framework (MAORF), an Agentic AI architecture for disaster recovery and operational resilience in
+distributed systems. Inspired by the modular structure of Infrastructure-as-Code tools such as
+Terraform, MAORF pairs a single execution harness (built on DeepAgents and Azure OpenAI) with
+declarative, resource-specific skill modules (\texttt{SKILL.md}). When monitoring pipelines forward
+Splunk-compatible alert webhooks carrying telemetry from application, database, network, cloud, and
+security layers, the agent correlates signals across domains, assesses incident severity, identifies
+probable root causes from collected evidence, and selects recovery strategies within defined
+authorization boundaries.
 
-While the framework defines declarative skills for Azure Managed Redis, Azure Kubernetes Service (AKS), PostgreSQL, Azure Key Vault, and general infrastructure, the runnable prototype implements a complete end-to-end pipeline for Azure Managed Redis using six read-only diagnostic tools and four distractor tools that test selective tool reasoning. To keep execution safe, MAORF runs inside an isolated test environment, produces evidence-backed structured findings (\texttt{AgentFindings}) with tamper-evident SHA-256 report identifiers, requires explicit human approval before any remediation action through tool-interrupt middleware and a five-minute approval timeout, and re-runs diagnostic checks after every action to verify actual service recovery.
+While the framework defines declarative skills for Azure Managed Redis, Azure Kubernetes Service
+(AKS), PostgreSQL, Azure Key Vault, and general infrastructure, the runnable prototype implements a
+complete end-to-end pipeline for Azure Managed Redis using six read-only diagnostic tools and four
+distractor tools that test selective tool reasoning. To keep execution safe, MAORF runs inside an
+isolated test environment, produces evidence-backed structured findings (\texttt{AgentFindings})
+with tamper-evident SHA-256 report identifiers, requires explicit human approval before any
+remediation action through tool-interrupt middleware and a five-minute approval timeout, and re-runs
+diagnostic checks after every action to verify actual service recovery.
 
-Evaluated across three controlled Redis failure scenarios (client subnet network isolation, cluster quorum loss, and incomplete telemetry), MAORF demonstrates selective diagnostic tool use, safe abstention when evidence is missing, and reliable post-remediation recovery classification. The framework provides a practical, extensible approach to AI-driven operations (AIOps) for reducing MTTD, MTTR, and operator triage workload while keeping humans in control of recovery actions.
+Evaluated across three controlled Redis failure scenarios (client subnet network isolation, cluster
+quorum loss, and incomplete telemetry), MAORF demonstrates selective diagnostic tool use, safe
+abstention when evidence is missing, and reliable post-remediation recovery classification. The
+framework provides a practical, extensible approach to AI-driven operations (AIOps) for reducing
+MTTD, MTTR, and operator triage workload while keeping humans in control of recovery actions.
 \end{abstract}
 
 \setcounter{tocdepth}{3}
