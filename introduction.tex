@@ -119,7 +119,8 @@ Within this architecture, incident handling follows a controlled, four-stage lif
         (\texttt{AgentFindings}) backed by a tamper-evident SHA-256 report identifier. Every
         observation is linked to its underlying source, competing hypotheses are explicitly weighed,
         and the agent chooses among three formal decisions: recommending a specific recovery action
-        (\texttt{recommend\_action}), requesting targeted follow-up checks (\texttt{request\_further\_investigation}), or abstaining safely when evidence is
+        (\texttt{recommend\_action}), requesting targeted follow-up checks
+        (\texttt{request\_further\_investigation}), or abstaining safely when evidence is
         insufficient (\texttt{no\_action}).\par}
     \item \textbf{Human-in-the-Loop Remediation and Verification:} Whenever a recovery action is
         recommended, execution is halted by a mandatory programmatic approval gate
@@ -139,11 +140,12 @@ skeletons for AKS, PostgreSQL, Key Vault, and general infrastructure.
 \section{Positioning Against Existing Tools and Thesis Roadmap}
 
 Several commercial and open-source tools have recently emerged to bring AI assistance into cloud
-troubleshooting and site reliability engineering. Open-source projects such as HolmesGPT~\cite{holmesgpt} connect
-LLMs to observability backends and Kubernetes clusters to answer diagnostic queries and correlate
-alerts, while cloud-native offerings like Azure SRE Agent~\cite{azure_sre_agent} and incident-management assistants
-such as PagerDuty SRE Agent~\cite{pagerduty_sre_agent} automate root-cause summaries across managed cloud resources. While
-these systems demonstrate the value of LLM-driven alert triage, they typically operate as broad,
+troubleshooting and site reliability engineering. Open-source projects such as
+HolmesGPT~\cite{holmesgpt} connect LLMs to observability backends and Kubernetes clusters to answer
+diagnostic queries and correlate alerts, while cloud-native offerings like Azure SRE
+Agent~\cite{azure_sre_agent} and incident-management assistants such as PagerDuty SRE
+Agent~\cite{pagerduty_sre_agent} automate root-cause summaries across managed cloud resources.
+While these systems demonstrate the value of LLM-driven alert triage, they typically operate as broad,
 general-purpose assistants tied to wide infrastructure permissions or vendor-specific consoles,
 rather than encapsulating troubleshooting procedures as portable, resource-scoped modules with
 formal evidence-abstention rules and programmatic human-approval interrupts. MAORF complements this
